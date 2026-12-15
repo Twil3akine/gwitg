@@ -27,6 +27,31 @@ After delegation, the Admin does not monitor progress and waits for completion, 
 
 Place this directory wherever the agent runtime loads Agent Skills. For repository-specific use, place it in the repository's skill directory.
 
+## Benchmark pilot
+
+We ran six Rust tasks from [SWE-bench Multilingual](https://www.swebench.com/multilingual) three times per configuration. Both configurations passed every test in all 18 runs. With gwitg and GPT-6 Luna, **estimated API cost fell by 41.8% and fixes took 2.04× as long in total**.
+
+| Metric | GPT-6.3 Astra alone | Astra + gwitg (Luna) |
+| --- | ---: | ---: |
+| Runs passing all tests | 18/18 | 18/18 |
+| Total estimated API cost (USD) | 8.03 | 4.67 |
+| Cumulative Admin tokens | 5,572,665 | 3,427,423 |
+| Total tokens including Workers | 5,572,665 | 11,600,790 |
+| Total time to produce fixes | 29m 02s | 59m 12s |
+
+The Admin used 38.5% fewer tokens. Total token usage increased, but Luna accounted for just 4.2% of the estimated cost. This comparison measures gwitg and the choice of Worker model together, so it cannot isolate the effect of gwitg alone.
+
+<details>
+<summary>Setup and measurement</summary>
+
+We used Codex CLI 0.177.4 and [gwitg 84ff6f6](https://github.com/Twil3akine/gwitg/commit/84ff6f69f672b33012db429ae48e319d24e36a0f) on December 16, 2026. Both configurations used GPT-6.3 Astra (`persistent`) as Admin. The solo configuration prohibited delegation. The gwitg configuration assigned hands-on work to GPT-6 Luna (`high`).
+
+- We tested `axum-682`, `axum-691`, `axum-734`, `tokio-4867`, `tokio-6838`, and `tokio-7139`. Each pair started from the same commit. We alternated which configuration ran first.
+- Time includes waiting for Workers and excludes environment setup and post-submission grading. We counted each thread's cumulative usage once and applied the [standard API rates](https://developers.openai.com/api/docs/pricing/) for uncached input, cached input, and output on the test date. We did not measure savings in ChatGPT's weekly allowance.
+- In the first gwitg run on `tokio-6838`, a verification Worker reported reading local SDK and Rust standard library sources outside the permitted scope. The table includes all runs. Excluding that pair from both configurations yields a 42.8% reduction in estimated API cost.
+
+</details>
+
 ## Model settings
 
 Built-in Worker and Author defaults are listed below.
