@@ -29,6 +29,14 @@ You can specify a mode in the request, for example `$gwitg Direct` or `$gwitg De
 
 Workers keep raw logs at the source. The Admin evaluates the evidence, follows up on gaps and waits for completion notifications without polling. An optional Author can advise on consequential decisions. See [SKILL.md](SKILL.md) for the full policy.
 
+## Follow-up work
+
+If the user asks which tests passed, the Admin can answer from a current, verified report. For a new request, it chooses a mode again. A known one-line fix can stay with the Admin even if a Worker investigated the original problem.
+
+For a substantial follow-up, the Admin prefers an authorized, idle Worker with current evidence from the same checkout. When the runtime supports resuming that Worker, the Admin sends only what changed and what to verify. The Worker checks for changes before relying on its previous results. Work already in progress is never duplicated.
+
+If essential context is lost or stale, the Admin passes a new Worker the remaining goal, constraints, paths, verified state and outstanding checks. An independent reviewer gets the question and evidence to inspect without the previous verdict. When slots are scarce, the Admin retains essential facts in the session and releases the least relevant idle Worker first. Reuse depends on the runtime and does not guarantee memory across sessions.
+
 ## Installation
 
 Place this directory wherever the agent runtime loads Agent Skills. For repository-specific use, place it in the repository's skill directory.
