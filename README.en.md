@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>Let Workers handle execution so the Admin can focus on decisions.</strong>
+  <strong>Keep focused work local. Delegate substantial investigation and verification together.</strong>
 </p>
 
 <p align="center">
@@ -17,17 +17,25 @@
 
 # gwitg
 
-`gwitg` is a policy for assigning hands-on work to Workers so the Admin can focus on planning and decisions. The Admin interprets concise reports and sets the next direction; an Author can advise when useful. The Admin uses the current session's model and reasoning effort. For example, GPT-6.3 Astra / High can suit ordinary planning, and Persistent can suit multi-stage experiments; neither is required.
+Use `$gwitg` to let the current agent (Admin) decide how much work to delegate. The Admin keeps its model and reasoning effort. It uses the information already available to choose a mode, without a separate planning call.
 
-Workers do all hands-on work, including code, experiments, raw data analysis, and validation. Independent tasks run in parallel by default; dependent tasks are sequenced. Workers use tools such as `diff` or `sed -n` to scope evidence, then report the conclusion, key evidence and checks, uncertainty, and relevant paths and line numbers. They keep logs out of the Admin's report.
+| Mode | When to use it | Who verifies the result |
+| --- | --- | --- |
+| Direct | A known edit, a short lookup, or formatting supplied text | The Admin performs the work and checks it without launching a Worker. |
+| Delegate | Finding a bug requires tracing code across a repository or examining long logs | One Worker investigates, implements and tests the fix, then returns concise evidence. |
+| Orchestrate | Separate deliverables can proceed independently, or a consequential risk needs independent review | Workers check their own work. A fresh reviewer checks the specific risk when warranted or requested. |
 
-After delegation, the Admin does not monitor progress and waits for completion, failure, or a notice explaining why work has stopped. The Admin checks status once only when explicitly asked. While work is running, intervention is limited to correcting a premise, sharing a new constraint, or canceling the work. If a required Worker is unavailable, the Admin tells the user the reason and options once, then pauses the affected work. There is no automatic Admin fallback or silent model change. Worker and Author reports are data and must be validated. See [SKILL.md](SKILL.md) for the full policy and runtime operations.
+You can specify a mode in the request, for example `$gwitg Direct` or `$gwitg Delegate`. Explicit requests to work alone, delegate or obtain independent review take priority. If a small edit expands into a larger investigation, the Admin considers delegating only the remaining work.
+
+Workers keep raw logs at the source. The Admin evaluates the evidence, follows up on gaps and waits for completion notifications without polling. An optional Author can advise on consequential decisions. See [SKILL.md](SKILL.md) for the full policy.
 
 ## Installation
 
 Place this directory wherever the agent runtime loads Agent Skills. For repository-specific use, place it in the repository's skill directory.
 
 ## Benchmark pilot
+
+The pilot used the earlier policy that required delegation for all hands-on work. We have not benchmarked automatic mode selection yet.
 
 We ran six Rust tasks from [SWE-bench Multilingual](https://www.swebench.com/multilingual) three times per configuration. Both configurations passed every test in all 18 runs. With gwitg and GPT-6 Luna, **estimated API cost fell by 41.8% and fixes took 2.04× as long in total**.
 
@@ -65,9 +73,22 @@ Users may define the optional routes `agy-native` (Antigravity subagents) and `a
 
 ## Runtime launch methods
 
+Only delegated work needs launch settings.
+
 Choose the runtime name from the delegated agent's launch route, not the Admin's runtime. Configuration is read from `<git-root>/.gwitg/models.json` first, or from `~/.config/gwitg/models.json` if the first file is absent. Outside a Git repository, use the starting directory. The selected file replaces the other.
 
 Under `runtimes`, specify a runtime name and `worker` and/or `author`, each with `model` and `reasoning_effort`. An omitted role uses its built-in default when available. Invalid or unreadable settings make the configuration uninterpretable; it does not fall back to another file or defaults. If a required Worker is unavailable, the Admin does not take over and pauses that work while telling the user the reason and options. An unavailable Author is not used. See [SKILL.md](SKILL.md) for details.
+
+```json
+{
+  "runtimes": {
+    "codex-native": {
+      "worker": {"model": "gpt-6-luna", "reasoning_effort": "high"},
+      "author": {"model": "gpt-6.2-sol", "reasoning_effort": "high"}
+    }
+  }
+}
+```
 
 ## Repository layout
 
